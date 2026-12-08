@@ -1,56 +1,52 @@
 # Conversational AI Architecture
 
-Reference architecture patterns for building production conversational AI systems, by Rupa Dantuluri — Solution Architect specializing in conversational and agentic AI on Google Cloud, with 15+ years of experience designing enterprise platforms.
+Reference architecture patterns for production conversational AI — Dialogflow CX, Vertex AI, and GCP. This repository pairs the architecture write-up with a small, runnable Python agent that demonstrates the same patterns in code.
 
-This repository collects general, reusable architecture patterns and design considerations for production chat and voice experiences. It contains no employer code or confidential material — only widely applicable patterns described at a conceptual level.
+## Run the demo
+
+No dependencies — Python 3.10+ standard library only.
+
+```bash
+python3 -m agent.demo          # chat with the agent
+python3 -m agent.demo --eval   # run the built-in evaluation suite
+python3 -m unittest discover tests -v
+```
+
+Try: `check authorization AUTH-1001`, `submit a request for an MRI`,
+`find a cardiologist near me`, `talk to a real person`.
+
+## What the code demonstrates
+
+| Pattern | Where |
+|---|---|
+| Intent routing with confidence + entities | `agent/intents.py` |
+| Multi-step journeys, session state, slot filling | `agent/orchestrator.py` |
+| Guardrails: PII redaction, scope control, output policy | `agent/guardrails.py` |
+| API-first tool integration (webhook/MCP-style seam) | `agent/tools.py` |
+| Evaluation harness (golden cases, pass/fail gates) | `agent/demo.py --eval`, `tests/` |
+| Human handoff on low confidence or request | `agent/orchestrator.py` |
+
+## Architecture patterns (production)
+
+### Bot / skill orchestration
+Decompose a virtual agent into skills with clear entry/exit conditions and shared session state. Multi-step journeys (e.g., authorization flows) need explicit state, failure handling, and graceful recovery when backend systems are slow or unavailable — the agent should never strand a member mid-request.
+
+### API-first integration
+Every enterprise capability sits behind a versioned API or webhook fulfillment layer. The conversational layer orchestrates; systems of record decide. This keeps the bot replaceable and the integrations testable.
+
+### Guardrails and evaluation
+Quality is proven continuously, not at launch: intent/entity tuning across varied member language, automated regression tests, telemetry-driven quality gates, and evaluation loops that catch regressions before members do. Responsible-AI controls — security, privacy, governance, HIPAA-appropriate handling — belong in platform defaults, with clear boundaries for autonomous vs. human-handled steps.
+
+### Observability
+Production agents emit structured telemetry for every turn: intent, confidence, tool calls, latency, and outcome. Dashboards and alerts (Splunk, OpenTelemetry, Cloud Logging) turn that telemetry into quality gates and release decisions.
+
+### Platform foundations
+Cloud Run / GKE for serving, Terraform for infrastructure as code, Kafka for event streaming, Vertex AI / Gemini for generative capabilities, Dialogflow CX for managed conversational orchestration.
 
 ## Background
 
-These patterns reflect themes from production work that includes:
+These patterns come from owning 8 production Dialogflow CX / Vertex AI agents handling 50k–86k monthly sessions and reaching 200k+ members in a U.S. healthcare payer environment, leading cross-country teams of up to 10.
 
-- 8 production conversational AI bots built with Dialogflow CX and Vertex AI
-- Experiences serving 50,000–86,000 sessions per month
-- Platforms supporting 200,000+ members
-- Google Cloud foundations including Cloud Run, GKE, Terraform, and Kafka
+## License
 
-## Architecture Patterns
-
-### 1. Bot and Skill Orchestration
-
-Structure conversations as composable skills with clear ownership boundaries. A top-level orchestrator routes intents to domain skills, manages shared context and session state, and handles fallbacks, escalation to human support, and graceful degradation when a downstream service is unavailable. Keep each skill focused on one user goal, with explicit entry and exit conditions so flows can be tested and versioned independently.
-
-### 2. API-First Integration
-
-Treat every backend capability as a versioned API with a clear contract. Conversational layers should call domain services through well-defined interfaces rather than embedding business logic in dialogue flows. This keeps bots replaceable, lets channels (web, mobile, voice, messaging) share the same services, and makes contract testing and mocking straightforward during development.
-
-### 3. Guardrails and Evaluation
-
-Production conversational AI needs guardrails at several layers: input validation, policy and safety filters, grounding responses in approved knowledge sources, confidence thresholds with safe fallbacks, and human-in-the-loop escalation for sensitive topics. Pair guardrails with continuous evaluation — golden test sets, regression suites for intents and flows, and sampled human review of real conversations — so quality is measured, not assumed.
-
-### 4. Observability
-
-Instrument every conversation end to end: structured logs with correlation IDs, intent and fulfillment success rates, containment and escalation rates, latency by service, and user satisfaction signals. Dashboards and alerts on these signals turn anecdotal feedback into an operational feedback loop, and conversation analytics guide where to add skills, fix intents, or retire low-value flows.
-
-## Platform Foundations
-
-- **Compute:** Cloud Run for stateless fulfillment services; GKE where workloads need container orchestration at scale
-- **AI services:** Dialogflow CX for dialogue management; Vertex AI for model-backed capabilities such as retrieval and summarization
-- **Infrastructure as code:** Terraform for repeatable, reviewable environments
-- **Eventing:** Kafka for asynchronous integration, analytics pipelines, and decoupling conversational front ends from back-end systems
-- **Delivery:** CI/CD pipelines with automated tests, staged rollouts, and feature flags for conversational changes
-
-## Design Principles
-
-- Design for the unhappy path first: timeouts, empty results, and ambiguous input are normal cases
-- Keep dialogue logic thin and business logic in services
-- Version everything: intents, flows, prompts, and APIs
-- Measure containment, resolution, and satisfaction — not just conversation volume
-- Make escalation to a human easy, visible, and context-preserving
-
-## About
-
-Rupa Dantuluri is a Solution Architect focused on conversational and agentic AI, based in the Dallas–Fort Worth, TX area.
-
-- LinkedIn: https://www.linkedin.com/in/rupa-dantuluri-1605a641
-- GitHub: https://github.com/rupad1986 conversational-ai-architecture
-Reference architecture patterns for production conversational AI — Dialogflow CX, Vertex AI, and GCP
+MIT
